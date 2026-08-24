@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-bg-light text-gray-900 dark:bg-bg-dark dark:text-gray-100 transition-colors duration-300;
+}
+
+.skill-bar-track {
+  @apply h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden;
+}
+
+.skill-bar-fill {
+  @apply h-full rounded-full bg-primary transition-all duration-700;
+}

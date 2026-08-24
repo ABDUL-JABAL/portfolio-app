@@ -1,0 +1,37 @@
+import { Request, Response } from "express";
+import { prisma } from "../../config/db";
+
+export const getProjects = async (_req: Request, res: Response) => {
+  const projects = await prisma.project.findMany({ orderBy: { order: "asc" } });
+  res.json(projects);
+};
+
+export const getProject = async (req: Request, res: Response) => {
+  const project = await prisma.project.findUnique({ where: { id: req.params.id } });
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  res.json(project);
+};
+
+export const createProject = async (req: Request, res: Response) => {
+  const { title, description, imageUrl, techStack, githubUrl, liveUrl, order } = req.body;
+  if (!title || !description) {
+    return res.status(400).json({ error: "title and description are required" });
+  }
+  const project = await prisma.project.create({
+    data: { title, description, imageUrl, techStack: techStack ?? [], githubUrl, liveUrl, order: order ?? 0 },
+  });
+  res.status(201).json(project);
+};
+
+export const updateProject = async (req: Request, res: Response) => {
+  const project = await prisma.project.update({
+    where: { id: req.params.id },
+    data: req.body,
+  });
+  res.json(project);
+};
+
+export const deleteProject = async (req: Request, res: Response) => {
+  await prisma.project.delete({ where: { id: req.params.id } });
+  res.status(204).send();
+};
