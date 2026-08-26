@@ -2,7 +2,10 @@ import { Request, Response } from "express";
 import { prisma } from "../../config/db";
 
 export const getSkills = async (_req: Request, res: Response) => {
-  const skills = await prisma.skill.findMany({ orderBy: { order: "asc" } });
+  const skills = await prisma.skill.findMany({
+    distinct: ["name"],
+    orderBy: { order: "asc" },
+  });
   res.json(skills);
 };
 
@@ -14,7 +17,7 @@ export const createSkill = async (req: Request, res: Response) => {
   const skill = await prisma.skill.create({
     data: { name, percentage, category: category ?? "general", order: order ?? 0 },
   });
-  res.status(201).json(skill);
+  return res.status(201).json(skill);
 };
 
 export const updateSkill = async (req: Request, res: Response) => {

@@ -1,31 +1,20 @@
 import { PrismaClient } from "@prisma/client";
-import { randomBytes, scryptSync } from "node:crypto";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
-
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
-}
 
 async function main() {
   // --- Admin account ---
   const adminEmail = process.env.ADMIN_EMAIL || "admin@djabal.dev";
-  const adminPassword = process.env.ADMIN_PASSWORD || "admin@123!";
-  const passwordHash = hashPassword(adminPassword);
+  const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe123!";
+  const passwordHash = await bcrypt.hash(adminPassword, 10);
 
-  const adminModel = (prisma as any).admin;
-  if (adminModel) {
-    await adminModel.upsert({
-      where: { email: adminEmail },
-      update: {},
-      create: { email: adminEmail, passwordHash, name: "DJABAL" },
-    });
-    console.log(`✅ Admin ready → email: ${adminEmail}  password: ${adminPassword}`);
-  } else {
-    console.log("⚠️ No admin model found in Prisma schema; skipping admin seed.");
-  }
+  await prisma.admin.upsert({
+    where: { email: adminEmail },
+    update: {},
+    create: { email: adminEmail, passwordHash, name: "DJABAL" },
+  });
+  console.log(`✅ Admin ready → email: ${adminEmail}  password: ${adminPassword}`);
 
   await prisma.skill.createMany({
     skipDuplicates: true,

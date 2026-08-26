@@ -7,9 +7,18 @@ export const getProjects = async (_req: Request, res: Response) => {
 };
 
 export const getProject = async (req: Request, res: Response) => {
-  const project = await prisma.project.findUnique({ where: { id: req.params.id } });
-  if (!project) return res.status(404).json({ error: "Project not found" });
-  res.json(project);
+  try {
+    const { id } = req.params;
+    const project = await prisma.project.findUnique({ where: { id } });
+
+    if (!project) {
+      res.status(404).json({ error: "Project not found" }); // Missing 'return'!
+    } else {
+      res.json(project); // Missing 'return'!
+    }
+  } catch (error) {
+    res.status(500).json({ error: "Server error" }); // Missing 'return'!
+  }
 };
 
 export const createProject = async (req: Request, res: Response) => {
@@ -20,7 +29,7 @@ export const createProject = async (req: Request, res: Response) => {
   const project = await prisma.project.create({
     data: { title, description, imageUrl, techStack: techStack ?? [], githubUrl, liveUrl, order: order ?? 0 },
   });
-  res.status(201).json(project);
+  return res.status(201).json(project);
 };
 
 export const updateProject = async (req: Request, res: Response) => {

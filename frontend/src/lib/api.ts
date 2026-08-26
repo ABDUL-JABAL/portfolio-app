@@ -17,7 +17,7 @@ export async function getProjects(): Promise<Project[]> {
 
 export async function getSkills(): Promise<Skill[]> {
   try {
-    const res = await fetch(`${API_URL}/api/skills`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_URL}/api/skills`, { cache: "no-store" });
     if (!res.ok) return [];
     return res.json();
   } catch {
@@ -38,6 +38,93 @@ export async function sendContactMessage(input: ContactFormInput) {
   return res.json();
 }
 
+/* ---------- REST: Admin-only project mutations ---------- */
+
+export async function createProject(input: Omit<Project, "id" | "order"> & { order?: number }): Promise<Project> {
+  const res = await fetch(`${API_URL}/api/projects`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to create project");
+  return res.json();
+}
+
+export async function updateProject(id: string, input: Partial<Project>): Promise<Project> {
+  const res = await fetch(`${API_URL}/api/projects/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to update project");
+  return res.json();
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/projects/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to delete project");
+}
+
+/* ---------- Auth ---------- */
+
+export interface AdminSession {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export async function login(email: string, password: string): Promise<AdminSession> {
+  const res = await fetch(`${API_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Login failed");
+  return res.json();
+}
+
+export async function logout(): Promise<void> {
+  await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
+}
+
+export async function getSession(): Promise<AdminSession | null> {
+  try {
+    const res = await fetch(`${API_URL}/api/auth/me`, { credentials: "include", cache: "no-store" });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- REST: Admin-only contact inbox ---------- */
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject?: string | null;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export async function getMessages(): Promise<ContactMessage[]> {
+  const res = await fetch(`${API_URL}/api/contact`, { credentials: "include", cache: "no-store" });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function markMessageRead(id: string): Promise<void> {
+  await fetch(`${API_URL}/api/contact/${id}/read`, { method: "PATCH", credentials: "include" });
+}
+
 /* ---------- GraphQL: Blog ---------- */
 
 async function graphqlRequest<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -46,13 +133,14 @@ async function graphqlRequest<T>(query: string, variables?: Record<string, unkno
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
     cache: "no-store",
+    credentials: "include", // sends the admin auth cookie for mutations
   });
   const json = await res.json();
   if (json.errors) throw new Error(json.errors[0]?.message || "GraphQL error");
   return json.data;
 }
 
-export async function getBlogPosts(published = true): Promise<BlogPost[]> {
+export async function getBlogPosts(published?: boolean): Promise<BlogPost[]> {
   const query = `
     query BlogPosts($published: Boolean) {
       blogPosts(published: $published) {

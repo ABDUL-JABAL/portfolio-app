@@ -18,18 +18,7 @@ export const login = async (req: Request, res: Response) => {
   }
   const { email, password } = parsed.data;
 
-  const admin = await (
-    prisma as typeof prisma & {
-      admin: {
-        findUnique: (args: { where: { email: string } }) => Promise<{
-          id: string;
-          email: string;
-          name: string;
-          passwordHash: string;
-        } | null>;
-      };
-    }
-  ).admin.findUnique({ where: { email } });
+  const admin = await prisma.admin.findUnique({ where: { email } });
   if (!admin) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
@@ -48,7 +37,7 @@ export const login = async (req: Request, res: Response) => {
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 
-  res.json({ id: admin.id, email: admin.email, name: admin.name });
+  return res.json({ id: admin.id, email: admin.email, name: admin.name });
 };
 
 export const logout = async (_req: Request, res: Response) => {
@@ -58,5 +47,5 @@ export const logout = async (_req: Request, res: Response) => {
 
 export const me = async (req: Request, res: Response) => {
   if (!req.admin) return res.status(401).json({ error: "Not authenticated" });
-  res.json(req.admin);
+  return res.json(req.admin);
 };

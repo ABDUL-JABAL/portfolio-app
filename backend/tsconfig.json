@@ -1,22 +1,37 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
+    /* Target & Environment */
+    "target": "ES2022",
     "module": "Node16",
-    "lib": ["ES2020"],
-    "outDir": "./dist",
-    "rootDir": ".",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
     "moduleResolution": "node16",
-    "declaration": false,
-    "sourceMap": true,
+    "lib": ["ES2022"],
+
+    /* File Locations & Directories */
+    "outDir": "./dist",
+    "rootDir": ".",                       /* Allows prisma/seed.ts and src/ to compile smoothly together */
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+
+    /* Strict Type-Checking Options */
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUnusedLocals": true,               /* Flags unused variables in your backend code */
+    "noUnusedParameters": true,           /* Flags unused function parameters */
+    "noImplicitReturns": true,
+
+    /* Module Interoperability & Imports */
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+
+    /* Code Generation & Source Maps */
+    "sourceMap": true,
+    "declaration": false
   },
-  "include": ["src/**/*.ts", "prisma/seed.ts"],
+  "include": ["src/**/*.ts", "prisma/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

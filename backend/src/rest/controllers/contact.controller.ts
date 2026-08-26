@@ -15,7 +15,7 @@ export const sendMessage = async (req: Request, res: Response) => {
     return res.status(400).json({ error: parsed.error.flatten().fieldErrors });
   }
   const contact = await prisma.contactMessage.create({ data: parsed.data });
-  res.status(201).json({ message: "Message sent successfully", contact });
+  return res.status(201).json({ message: "Message sent successfully", contact });
 };
 
 export const getMessages = async (_req: Request, res: Response) => {

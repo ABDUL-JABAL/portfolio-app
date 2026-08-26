@@ -4,8 +4,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
-import { ApolloServer } from "@apollo/server";
-import { expressMiddleware, ExpressContextFunctionArgument } from "@as-integrations/express4";
+import { ApolloServer, HeaderMap } from "@apollo/server";
+import { Request } from "express";
 import bodyParser from "body-parser";
 
 import restRoutes from "./rest/routes";
@@ -41,17 +41,48 @@ async function main() {
   app.use(
     "/graphql",
     bodyParser.json(),
-    expressMiddleware(apolloServer, {
-      context: async ({ req }: ExpressContextFunctionArgument) => {
+    async (req: Request, res, next) => {
+      try {
         const token = req.cookies?.[AUTH_COOKIE_NAME];
-        if (!token) return { admin: null };
-        try {
-          return { admin: verifyAdminToken(token) };
-        } catch {
-          return { admin: null };
+        const context: GraphQLContext = !token
+          ? { admin: null }
+          : (() => {
+              try {
+                return { admin: verifyAdminToken(token) };
+              } catch {
+                return { admin: null };
+              }
+            })();
+
+        const response = await apolloServer.executeHTTPGraphQLRequest({
+          httpGraphQLRequest: {
+            method: req.method,
+            headers: new HeaderMap(Object.entries(req.headers).map(([key, value]) => [
+              key,
+              Array.isArray(value) ? value.join(", ") : value || "",
+            ])),
+            search: req.originalUrl.includes("?")
+              ? `?${req.originalUrl.split("?")[1]}`
+              : "",
+            body: req.body,
+          },
+          context: async () => context,
+        });
+
+        response.headers.forEach((value, key) => res.setHeader(key, value));
+        res.statusCode = response.status || 200;
+        if (response.body.kind === "complete") {
+          res.send(response.body.string);
+        } else {
+          for await (const chunk of response.body.asyncIterator) {
+            res.write(chunk);
+          }
+          res.end();
         }
-      },
-    })
+      } catch (err) {
+        next(err);
+      }
+    }
   );
 
   app.use(errorHandler);
