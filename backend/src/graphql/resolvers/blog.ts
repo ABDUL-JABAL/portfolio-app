@@ -1,4 +1,5 @@
 import { prisma } from "../../config/db";
+import { GraphQLContext, requireAdmin } from "../context";
 
 function slugify(title: string) {
   return title
@@ -25,8 +26,10 @@ export const blogResolvers = {
   Mutation: {
     createBlogPost: async (
       _: unknown,
-      args: { input: { title: string; content: string; excerpt?: string; published?: boolean; date?: string } }
+      args: { input: { title: string; content: string; excerpt?: string; published?: boolean; date?: string } },
+      ctx: GraphQLContext
     ) => {
+      requireAdmin(ctx);
       const { title, content, excerpt, published, date } = args.input;
       let slug = slugify(title);
 
@@ -47,8 +50,10 @@ export const blogResolvers = {
     },
     updateBlogPost: async (
       _: unknown,
-      args: { id: string; input: Partial<{ title: string; content: string; excerpt: string; published: boolean; date: string }> }
+      args: { id: string; input: Partial<{ title: string; content: string; excerpt: string; published: boolean; date: string }> },
+      ctx: GraphQLContext
     ) => {
+      requireAdmin(ctx);
       const { date, ...rest } = args.input;
       return prisma.blogPost.update({
         where: { id: args.id },
@@ -58,7 +63,8 @@ export const blogResolvers = {
         },
       });
     },
-    deleteBlogPost: async (_: unknown, args: { id: string }) => {
+    deleteBlogPost: async (_: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      requireAdmin(ctx);
       await prisma.blogPost.delete({ where: { id: args.id } });
       return true;
     },

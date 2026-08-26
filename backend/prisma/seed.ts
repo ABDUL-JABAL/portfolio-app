@@ -1,9 +1,34 @@
 import { PrismaClient } from "@prisma/client";
+import { randomBytes, scryptSync } from "node:crypto";
 
 const prisma = new PrismaClient();
 
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
 async function main() {
+  // --- Admin account ---
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@djabal.dev";
+  const adminPassword = process.env.ADMIN_PASSWORD || "admin@123!";
+  const passwordHash = hashPassword(adminPassword);
+
+  const adminModel = (prisma as any).admin;
+  if (adminModel) {
+    await adminModel.upsert({
+      where: { email: adminEmail },
+      update: {},
+      create: { email: adminEmail, passwordHash, name: "DJABAL" },
+    });
+    console.log(`✅ Admin ready → email: ${adminEmail}  password: ${adminPassword}`);
+  } else {
+    console.log("⚠️ No admin model found in Prisma schema; skipping admin seed.");
+  }
+
   await prisma.skill.createMany({
+    skipDuplicates: true,
     data: [
       { name: "Frontend (HTML)", percentage: 95, category: "frontend", order: 1 },
       { name: "TailwindCSS", percentage: 90, category: "frontend", order: 2 },
@@ -14,6 +39,7 @@ async function main() {
   });
 
   await prisma.project.createMany({
+    skipDuplicates: true,
     data: [
       {
         title: "E-commerce Website",
@@ -42,15 +68,18 @@ async function main() {
     ],
   });
 
-  await prisma.blogPost.create({
-    data: {
-      title: "Welcome to My Blog",
-      slug: "welcome-to-my-blog",
-      excerpt: "The first post on my new TypeScript-powered portfolio.",
-      content:
-        "This is the first post on my rebuilt portfolio, now powered by Next.js, TypeScript, GraphQL and PostgreSQL.",
-    },
-  });
+  const existingPost = await prisma.blogPost.findUnique({ where: { slug: "welcome-to-my-blog" } });
+  if (!existingPost) {
+    await prisma.blogPost.create({
+      data: {
+        title: "Welcome to My Blog",
+        slug: "welcome-to-my-blog",
+        excerpt: "The first post on my new TypeScript-powered portfolio.",
+        content:
+          "This is the first post on my rebuilt portfolio, now powered by Next.js, TypeScript, GraphQL and PostgreSQL.",
+      },
+    });
+  }
 
   console.log("✅ Seed data created");
 }
