@@ -1,8 +1,18 @@
 import { Request, Response } from "express";
 import { prisma } from "../../config/db";
 
+export const uploadProjectImage = (req: Request, res: Response) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "An image file is required" });
+  }
+  return res.status(201).json({ imageUrl: `/uploads/${req.file.filename}` });
+};
+
 export const getProjects = async (_req: Request, res: Response) => {
-  const projects = await prisma.project.findMany({ orderBy: { order: "asc" } });
+  const projects = await prisma.project.findMany({
+    distinct: ["title"],
+    orderBy: { order: "asc" },
+  });
   res.json(projects);
 };
 

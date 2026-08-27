@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import path from "path";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
@@ -27,6 +28,7 @@ async function main() {
 
   // Health check
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
+  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
   // REST API — mounted at /api/*
   app.use("/api", restRoutes);

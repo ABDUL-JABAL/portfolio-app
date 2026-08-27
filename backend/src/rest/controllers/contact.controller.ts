@@ -30,3 +30,8 @@ export const markAsRead = async (req: Request, res: Response) => {
   });
   res.json(message);
 };
+
+export const deleteMessage = async (req: Request, res: Response) => {
+  await prisma.contactMessage.delete({ where: { id: req.params.id } });
+  res.status(204).send();
+};

@@ -35,6 +35,9 @@ export default function Navbar() {
       </ul>
 
       <div className="flex items-center gap-4">
+        <a href="/admin/login" className="font-medium text-primary hover:opacity-80">
+          Admin
+        </a>
         <button
           aria-label="Toggle dark mode"
           onClick={() => setDark((d) => !d)}

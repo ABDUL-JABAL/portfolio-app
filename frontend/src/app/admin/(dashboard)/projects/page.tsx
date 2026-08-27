@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { createProject, deleteProject, getProjects, updateProject } from "@/lib/api";
+import { createProject, deleteProject, getProjects, updateProject, uploadProjectImage } from "@/lib/api";
 import { Project } from "@/types";
 
 const emptyForm = { title: "", description: "", imageUrl: "", techStack: "", githubUrl: "", liveUrl: "" };
@@ -12,6 +12,7 @@ export default function AdminProjectsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -64,6 +65,20 @@ export default function AdminProjectsPage() {
     }
   }
 
+  async function handleImageChange(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setUploadingImage(true);
+    try {
+      const imageUrl = await uploadProjectImage(file);
+      setForm((current) => ({ ...current, imageUrl }));
+    } catch (err: any) {
+      setError(err.message || "Failed to upload image");
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   async function handleDelete(id: string) {
     if (!confirm("Delete this project?")) return;
     await deleteProject(id);
@@ -84,12 +99,19 @@ export default function AdminProjectsPage() {
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-transparent"
           />
-          <input
-            placeholder="Image URL (e.g. /assets/e.jpg)"
-            value={form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-transparent"
-          />
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-300 px-4 py-2 transition-colors hover:border-primary dark:border-gray-600">
+            <span className="shrink-0 text-sm text-gray-500">Project image</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleImageChange(e.target.files?.[0])}
+              className="sr-only"
+            />
+            <span className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-white">Choose image</span>
+            <span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">
+              {uploadingImage ? "Uploading..." : form.imageUrl ? "Image selected" : "No image selected"}
+            </span>
+          </label>
         </div>
         <textarea
           required
@@ -121,7 +143,7 @@ export default function AdminProjectsPage() {
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex gap-3">
-          <button type="submit" className="rounded-full bg-primary px-6 py-2 font-medium text-white hover:opacity-90">
+          <button type="submit" disabled={uploadingImage} className="rounded-full bg-primary px-6 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50">
             {editingId ? "Save Changes" : "Add Project"}
           </button>
           {editingId && (

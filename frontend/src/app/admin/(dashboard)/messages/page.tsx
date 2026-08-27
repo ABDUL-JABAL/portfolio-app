@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ContactMessage, getMessages, markMessageRead } from "@/lib/api";
+import { ContactMessage, deleteMessage, getMessages, markMessageRead } from "@/lib/api";
 
 export default function AdminMessagesPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -22,6 +22,12 @@ export default function AdminMessagesPage() {
     await refresh();
   }
 
+  async function handleDelete(id: string) {
+    if (!window.confirm("Delete this message?")) return;
+    await deleteMessage(id);
+    await refresh();
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold">Messages</h1>
@@ -39,11 +45,16 @@ export default function AdminMessagesPage() {
               <h3 className="font-semibold">
                 {msg.name} <span className="font-normal text-gray-500">&lt;{msg.email}&gt;</span>
               </h3>
-              {!msg.read && (
-                <button onClick={() => handleMarkRead(msg.id)} className="text-sm font-medium text-primary hover:underline">
-                  Mark as read
+              <div className="flex items-center gap-4">
+                {!msg.read && (
+                  <button onClick={() => handleMarkRead(msg.id)} className="text-sm font-medium text-primary hover:underline">
+                    Mark as read
+                  </button>
+                )}
+                <button onClick={() => handleDelete(msg.id)} className="text-sm font-medium text-red-600 hover:underline">
+                  Delete
                 </button>
-              )}
+              </div>
             </div>
             {msg.subject && <p className="mt-1 text-sm font-medium">{msg.subject}</p>}
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{msg.message}</p>

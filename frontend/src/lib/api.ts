@@ -7,12 +7,25 @@ const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:400
 
 export async function getProjects(): Promise<Project[]> {
   try {
-    const res = await fetch(`${API_URL}/api/projects`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_URL}/api/projects`, { cache: "no-store" });
     if (!res.ok) return [];
     return res.json();
   } catch {
     return [];
   }
+}
+
+export async function uploadProjectImage(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("image", file);
+  const res = await fetch(`${API_URL}/api/projects/upload`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to upload image");
+  const data = await res.json();
+  return `${API_URL}${data.imageUrl}`;
 }
 
 export async function getSkills(): Promise<Skill[]> {
@@ -123,6 +136,11 @@ export async function getMessages(): Promise<ContactMessage[]> {
 
 export async function markMessageRead(id: string): Promise<void> {
   await fetch(`${API_URL}/api/contact/${id}/read`, { method: "PATCH", credentials: "include" });
+}
+
+export async function deleteMessage(id: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/contact/${id}`, { method: "DELETE", credentials: "include" });
+  if (!res.ok) throw new Error("Failed to delete message");
 }
 
 /* ---------- GraphQL: Blog ---------- */

@@ -10,6 +10,7 @@ export default function ContactForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("sending");
+    const formElement = e.currentTarget;
     const form = new FormData(e.currentTarget);
     try {
       await sendContactMessage({
@@ -19,7 +20,7 @@ export default function ContactForm() {
         message: String(form.get("message") || ""),
       });
       setStatus("sent");
-      e.currentTarget.reset();
+      formElement.reset();
     } catch (err: any) {
       setStatus("error");
       setErrorMsg(err.message || "Something went wrong");

@@ -15,7 +15,11 @@ export default function Hero() {
           <a href="#Contact" className="rounded-full bg-primary px-6 py-2 font-medium text-white hover:opacity-90">
             Hire Me
           </a>
-          <a href="#" className="rounded-full border border-primary px-6 py-2 font-medium text-primary hover:bg-primary hover:text-white">
+          <a
+            href="/assets/Bakora_Abdul_Djabal_Resume.pdf"
+            download
+            className="rounded-full border border-primary px-6 py-2 font-medium text-primary hover:bg-primary hover:text-white"
+          >
             Download CV
           </a>
         </div>
@@ -28,7 +32,7 @@ export default function Hero() {
       </div>
       <div className="flex-1">
         <Image
-          src="/assets/hero.png"
+          src="/assets/me.jpeg"
           alt="DJABAL"
           width={420}
           height={420}
