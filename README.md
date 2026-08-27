@@ -1,5 +1,8 @@
 # DJABAL Portfolio — Next.js + TypeScript + GraphQL + REST + PostgreSQL
 
+> **Full documentation:** see [`docs/DOCUMENTATION.md`](./docs/DOCUMENTATION.md)
+> for architecture, the full API reference, auth internals, andtroubleshooting.
+
 Rebuilt from the original static HTML/CSS/JS portfolio into a full-stack, type-safe app.
 
 ```
@@ -93,37 +96,51 @@ REST API and blog posts from the GraphQL API, server-side, on each request.
 | Build for production               | `npm run build && npm start`       |
 | Lint                                | `npm run lint`                     |
 
-## 5. Adding a project/skill/blog post
 
-- **Projects & Skills** — POST to `/api/projects` or `/api/skills` (see
-  `backend/src/rest/controllers`), or insert directly via Prisma Studio.
-- **Blog posts** — use a GraphQL mutation against `/graphql`, e.g.:
-  ```graphql
-  mutation {
-    createBlogPost(input: { title: "My New Post", content: "Hello world" }) {
-      id
-      slug
-    }
-  }
-  ```
-  The frontend's `src/lib/api.ts` already has `createBlogPost`, `updateBlogPost`,
-  and `deleteBlogPost` helpers ready to wire into a dashboard UI (a TypeScript
-  version of the original `Blogdashboard.html` — the next thing worth building).
+### How it works
 
-## What changed vs. the original static site
+```
+Browser (fetch, credentials:"include")
+   │
+   ▼
+POST /api/auth/login  { email, password }
+   │  bcrypt.compare(password, admin.passwordHash)
+   │  jwt.sign({ id, email, name })
+   ▼
+Set-Cookie: portfolio_token=<JWT>  (httpOnly, sameSite, 7-day expiry)
+```
+
+- The **JWT** is stored in an **httpOnly cookie** — JavaScript in the browser can
+  never read it (protects against XSS token theft), but it's sent automatically
+  with every request to the backend.
+- **REST routes**: reads (`GET /api/projects`, `GET /api/skills`) are public.
+  Writes (`POST` / `PUT` / `DELETE`) run through `requireAuth` middleware
+  (`backend/src/middleware/requireAuth.ts`), which verifies the cookie's JWT and
+  rejects the request with `401` if it's missing or invalid.
+- **GraphQL**: every request builds a `context` (`backend/src/graphql/context.ts`)
+  from the same cookie. Blog *queries* (`blogPosts`, `blogPost`) don't check it;
+  blog *mutations* (`createBlogPost`, `updateBlogPost`, `deleteBlogPost`) call
+  `requireAdmin(ctx)` first, which throws an `UNAUTHENTICATED` GraphQL error if
+  there's no valid admin in the context.
+- **Contact messages**: anyone can `POST /api/contact` (send a message), but only
+  an authenticated admin can `GET /api/contact` (read the inbox).
+- **Frontend**: `/admin/*` pages live in a route group,
+  `frontend/src/app/admin/(dashboard)/`, wrapped by a server-side layout
+  (`(dashboard)/layout.tsx`) that calls `GET /api/auth/me` on every request and
+  redirects to `/admin/login` if there's no valid session. A lightweight
+  `middleware.ts` also blocks `/admin/*` at the edge if the cookie is missing at
+  all, before the page even renders — the real verification still happens
+  server-side.
+
+
+## 7. What changed vs. the original static site
 
 - Content (hero text, skills, the 3 projects, contact info) migrated from the
   original `index.html` into the database via `prisma/seed.ts` — nothing was lost.
 - Dark mode toggle, mobile nav, and the purple (`#8749f2`) theme are preserved.
-- The blog + blog dashboard, previously LocalStorage-based, now persist to
-  PostgreSQL through a real GraphQL API.
+- The blog + blog dashboard, previously LocalStorage-based and open to anyone,
+  now persist to PostgreSQL through a real GraphQL API and are **admin-only** to
+  write, public to read.
+- Projects, previously hardcoded in `index.html`, are now fully manageable from
+  `/admin/projects` and stored in PostgreSQL.
 - Original images live in `frontend/public/assets/`.
-
-## Next steps you may want
-
-- Build a `/dashboard` route in the frontend (client component) that calls the
-  `createBlogPost` / `updateBlogPost` / `deleteBlogPost` helpers to fully replace
-  `Blogdashboard.html`.
-- Add authentication (e.g. NextAuth) before exposing the dashboard publicly.
-- Deploy: frontend → Vercel, backend → Railway/Render, database → managed Postgres
-  (Railway, Supabase, Neon).
